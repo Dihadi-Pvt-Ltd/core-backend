@@ -4,6 +4,7 @@ from asgi_correlation_id import CorrelationIdMiddleware
 from fastapi import FastAPI
 
 from backend.core.config import Settings, get_settings
+from backend.core.errors import install_error_handlers
 from backend.core.logging import configure_logging, get_logger
 from backend.core.middleware import RequestContextMiddleware
 
@@ -23,12 +24,6 @@ def _install_middleware(app: FastAPI) -> None:
     app.add_middleware(CorrelationIdMiddleware, validator=lambda _: False)
 
 
-def _install_error_handlers(app: FastAPI) -> None:
-    # TODO(phase5): RequestValidationError -> 422, AppError -> mapped status,
-    # catch-all Exception -> 500 with traceback logged and a clean body.
-    pass
-
-
 def _include_routers(app: FastAPI) -> None:
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -43,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
 
     _install_middleware(app)
-    _install_error_handlers(app)
+    install_error_handlers(app)
     _include_routers(app)
 
     get_logger(__name__).info(

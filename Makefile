@@ -97,6 +97,20 @@ migration-empty:  ## Create an empty migration  (m="message")
 migrate:  ## Apply all pending migrations
 	$(RUN) alembic upgrade head
 
+# ---- drizzle-kit-style aliases -------------------------------------------------
+.PHONY: db-generate
+db-generate:  ## drizzle-kit generate — autogenerate a migration  (optional m="message")
+	$(RUN) alembic revision --autogenerate $(if $(m),-m "$(m)")
+
+.PHONY: db-migrate
+db-migrate:  ## drizzle-kit migrate — apply all pending migrations
+	$(RUN) alembic upgrade head
+
+.PHONY: db-push
+db-push:  ## drizzle-kit push — autogenerate and apply in one step (DEV ONLY)
+	$(RUN) alembic revision --autogenerate $(if $(m),-m "$(m)")
+	$(RUN) alembic upgrade head
+
 .PHONY: downgrade
 downgrade:  ## Roll back one migration
 	$(RUN) alembic downgrade -1

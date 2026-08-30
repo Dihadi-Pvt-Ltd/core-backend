@@ -1,19 +1,11 @@
 import io
 import json
 import logging
-from collections.abc import Iterator
 
 import pytest
 
 from backend.core.config import Settings
-from backend.core.logging import _reset_for_tests, configure_logging, get_logger
-
-
-@pytest.fixture(autouse=True)
-def _clean_logging() -> Iterator[None]:
-    _reset_for_tests()
-    yield
-    _reset_for_tests()
+from backend.core.logging import configure_logging, get_logger
 
 
 def _configure(app_env: str) -> io.StringIO:

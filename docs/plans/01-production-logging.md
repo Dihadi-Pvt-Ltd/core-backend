@@ -2,7 +2,7 @@
 
 **Date:** 30 August 2026
 **Area:** backend / observability
-**Status:** accepted
+**Status:** in progress
 **Precedes:** [`02-phone-otp-auth.md`](02-phone-otp-auth.md)
 **Context:** [`auth-rollout-overview.md`](auth-rollout-overview.md)
 

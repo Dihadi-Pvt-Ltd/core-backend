@@ -70,12 +70,54 @@ front and far less magic to trace later.
 | Concern | Location |
 | --- | --- |
 | Settings (env-driven; `database_url` resolves by `APP_ENV`) | `backend/core/config.py` |
+| Structured logging setup (`configure_logging`, `get_logger`, `bind_phone`) | `backend/core/logging.py` |
+| Request-context middleware (request id + `http.access` line) | `backend/core/middleware.py` |
+| Exception handlers + `AppError` base | `backend/core/errors.py` |
 | Request identity / auth primitives | `backend/core/security.py` |
 | Declarative `Base` + constraint naming convention | `backend/db/base.py` |
 | Column mixins (`UUIDPrimaryKeyMixin`, `TimeStampMixin`, `SoftDeleteMixin`) | `backend/db/mixins.py` |
 | Async engine + `get_db` session dependency | `backend/db/session.py` |
 | Model registry (imports every `models.py` for Alembic) | `backend/db/__init__.py` |
 | App factory (`create_app`) | `backend/main.py` |
+
+## Logging
+
+Full design and phase history: [`plans/01-production-logging.md`](plans/01-production-logging.md)
+and [`guides/production-logging.md`](guides/production-logging.md).
+
+**Get a logger:**
+
+```python
+from backend.core.logging import get_logger
+
+log = get_logger(__name__)
+log.info("otp.sent", phone_suffix="7788")  # event name is dotted, lowercase
+```
+
+**Standard fields on every line:** `timestamp` (ISO-8601 UTC), `level`, `logger`,
+`event`, `app_env`, and `request_id` when emitted while handling a request. The
+`http.access` line adds `http.method`, `http.path` (route template),
+`http.status`, `http.duration_ms`, `client.ip`. `error`-level lines from the
+catch-all handler carry an expanded traceback.
+
+**Format & level** follow `APP_ENV` (`LOG_FORMAT` / `LOG_LEVEL` override):
+coloured console + `DEBUG` in development, key-value on stderr + `WARNING` in
+test, JSON + `INFO` in staging/production. `create_app()` calls
+`configure_logging(settings)` before anything else; Uvicorn's own loggers are
+re-routed through the same handler and its access log is disabled
+(`make dev` / `make run` pass `--no-access-log`).
+
+**Never log** a raw OTP/code, a full phone number (use `bind_phone()` or
+`phone_suffix`), a password, any access/refresh token, an `Authorization` header
+value, or a request/response body. `redact_sensitive_data` is a pipeline-level
+safety net — a denylist of keys plus phone-pattern masking that recurses into
+nested structures — **not** the primary control. Its test
+(`tests/core/test_redaction.py`) runs in `make check` and fails the build if a
+secret escapes; keep it there.
+
+**Testing logs:** `tests/core/conftest.py` provides an autouse `_reset_logging`
+fixture plus `render_logs(**settings_overrides)` (configures to a captured
+`StringIO`) and `log_events(buf, event=None)` (parses JSON lines to dicts).
 
 ## Layer responsibilities
 

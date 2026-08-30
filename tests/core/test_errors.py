@@ -1,22 +1,13 @@
 import io
 import json
-from collections.abc import Iterator
 
 import httpx
-import pytest
 from pydantic import BaseModel
 
 from backend.core.config import Settings
 from backend.core.errors import ConflictError
-from backend.core.logging import _reset_for_tests, configure_logging
+from backend.core.logging import configure_logging
 from backend.main import create_app
-
-
-@pytest.fixture(autouse=True)
-def _clean_logging() -> Iterator[None]:
-    _reset_for_tests()
-    yield
-    _reset_for_tests()
 
 
 class _Body(BaseModel):

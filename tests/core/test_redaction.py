@@ -1,24 +1,11 @@
 import io
 import json
 import random
-from collections.abc import Iterator
 
 import pytest
 
 from backend.core.config import Settings
-from backend.core.logging import (
-    _reset_for_tests,
-    bind_phone,
-    configure_logging,
-    get_logger,
-)
-
-
-@pytest.fixture(autouse=True)
-def _clean_logging() -> Iterator[None]:
-    _reset_for_tests()
-    yield
-    _reset_for_tests()
+from backend.core.logging import bind_phone, configure_logging, get_logger
 
 
 def _render(**kwargs: object) -> str:

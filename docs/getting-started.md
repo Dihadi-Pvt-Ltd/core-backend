@@ -138,6 +138,12 @@ The server starts on <http://localhost:8000> and reloads when you edit a file.
 
 Stop it with `Ctrl+C`.
 
+Logs are coloured, human-readable lines in development and one-line JSON in
+staging/production. Every request logs a single `http.access` line with a
+`request_id` that also appears on any line your handler logs. Turn the volume up
+for a session with `LOG_LEVEL=DEBUG make dev`, or force JSON locally with
+`LOG_FORMAT=json make dev`. Details: [`architecture.md`](architecture.md#logging).
+
 ---
 
 ## 8. Run the checks
@@ -177,6 +183,10 @@ All configuration is read from `.env` by `src/backend/core/config.py`
 | --- | --- | --- |
 | `APP_ENV` | `development` | One of `development`, `staging`, `production`, `test`. Selects which database URL is used (see below). |
 | `APP_DEBUG` | `true` | Debug flag for local development. |
+| `LOG_LEVEL` | per `APP_ENV` | `DEBUG` in development, `WARNING` in test, `INFO` otherwise. Set to override. |
+| `LOG_FORMAT` | `auto` | `auto` \| `json` \| `console`. `auto` = console in development, JSON elsewhere. |
+| `SERVICE_NAME` | `dihadi-backend` | Identifies the service on the `app.startup` line. |
+| `LOG_REQUEST_BODY` | `false` | Local debugging only — never `true` outside development. |
 | `DB_USER` | `dihadi_username` | Postgres user. |
 | `DB_PASSWORD` | `dihadi_password` | Postgres password. |
 | `DB_HOST` | `127.0.0.1` | Postgres host. |
@@ -208,8 +218,11 @@ the same database the app would use for the current `APP_ENV`.
 
 ```
 src/backend/
-  main.py            # FastAPI app + /health
+  main.py            # create_app() factory + /health
   core/config.py     # settings, read from .env
+  core/logging.py    # structlog setup, get_logger(), redaction
+  core/middleware.py # request-id + http.access line
+  core/errors.py     # exception handlers + AppError
   db/                # shared DB infrastructure
     base.py          # SQLAlchemy declarative Base + constraint naming
     mixins.py        # UUID pk, timestamps, soft-delete column mixins

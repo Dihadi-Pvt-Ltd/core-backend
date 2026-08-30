@@ -1,0 +1,87 @@
+# Environment files — NEVER commit
+.env
+.env.*
+# .env.example and .env.*.example are intentionally committed templates
+!.env.example
+!.env.*.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+*.egg
+dist/
+build/
+.venv/
+venv/
+.eggs/
+
+# Packaging / tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.cache/
+pip-log.txt
+pip-wheel-metadata/
+
+# Coverage & test artifacts
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# FastAPI / app runtime
+*.log
+logs/*.log
+*.pid
+*.sock
+
+# Database / local data
+*.sqlite3
+*.db
+pgdata/
+
+# Alembic — migration scripts live in ./migration and ARE committed;
+# only ignore local runtime output
+migration/*.log
+
+# Docker
+docker-compose.override.yml
+
+# Backups (keep directory markers, ignore content)
+backups/*.sql
+backups/*.sql.gz
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local agent / assistant instructions & caches
+CLAUDE.local.md
+AGY.local.md
+.claude/
+.agents/settings.local.json
+.agy/settings.local.json
+
+# tmp / scratch
+tmp/
+tmp_*/
+.tmp/
+*.logs
+*_logs.txt
+
+# Documentation that lives outside version control:
+#   docs/guides/  — local working drafts / scratch guides
+#   docs/lessons/ — symlink into the shared Obsidian vault (cross-repo lessons)
+# Only docs/README.md and other top-level docs/*.md are tracked.
+docs/guides/
+docs/lessons/

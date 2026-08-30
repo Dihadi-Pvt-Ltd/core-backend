@@ -7,7 +7,7 @@ would be, and updated as phases land.
 | Plan | Read it for | Status |
 | --- | --- | --- |
 | [`auth-rollout-overview.md`](auth-rollout-overview.md) | Why logging ships before auth, and how the two plans below fit together. | proposed |
-| [`01-production-logging.md`](01-production-logging.md) | Standing up production-grade structured logging, request context, and PII redaction. | proposed |
+| [`01-production-logging.md`](01-production-logging.md) | Standing up production-grade structured logging, request context, and PII redaction. | in progress |
 | [`02-phone-otp-auth.md`](02-phone-otp-auth.md) | Phone + OTP authentication, built on a stubbed OTP sender, with tokens, guards, and abuse controls. | proposed |
 
 ## How to read a plan

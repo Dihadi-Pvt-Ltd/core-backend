@@ -2,7 +2,7 @@
 
 **Date:** 30 August 2026
 **Area:** backend / observability
-**Status:** proposed
+**Status:** accepted
 **Precedes:** [`02-phone-otp-auth.md`](02-phone-otp-auth.md)
 **Context:** [`auth-rollout-overview.md`](auth-rollout-overview.md)
 
@@ -58,8 +58,15 @@ as the fallback if we later want to drop the dependency.
 ### 2.2 Request ID — `asgi-correlation-id`
 
 **Decision:** use `asgi-correlation-id` for the request-ID context var + ASGI
-middleware; accept an inbound `X-Request-ID` if the caller (e.g. a gateway)
-supplies one, otherwise generate a UUID4; echo it back on the response.
+middleware; generate a UUID4 per request; echo it back on the response.
+
+**Inbound `X-Request-ID` is not trusted.** There is no gateway or load balancer
+in front of the app today, so a caller-supplied `X-Request-ID` could be
+attacker-controlled and used to poison log searches or forge correlation. The
+middleware is configured with a validator that rejects all inbound values
+(`CorrelationIdMiddleware(validator=lambda _: False)`), forcing a fresh UUID4
+every time. Revisit this the moment a trusted proxy is put in front — at that
+point accepting the upstream ID lets a request be traced across the boundary.
 
 **Rejected / fallback:** a ~40-line hand-rolled `contextvars` + `BaseHTTPMiddleware`
 implementation. Trivial to switch to; the dependency just saves the boilerplate

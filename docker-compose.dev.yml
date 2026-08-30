@@ -1,0 +1,33 @@
+# Local development services. The app itself runs on the host during dev
+# (`make dev`); only Postgres needs a container here.
+#
+#   make up          # or: docker compose -f docker-compose.dev.yml up -d db
+#   make down
+#   docker compose -f docker-compose.dev.yml down -v   # also wipe data
+
+services:
+  db:
+    image: postgres:17-bookworm
+    container_name: dihadi-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dihadi_username}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dihadi_password}
+      POSTGRES_DB: ${POSTGRES_DB:-dihadi_dev}
+      # Extra databases created on first init (see initdb script below).
+      POSTGRES_EXTRA_DBS: ${POSTGRES_EXTRA_DBS:-dihadi_test}
+    ports:
+      # Override when 5432 is already taken: POSTGRES_PORT=5433 make up
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - dihadi-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dihadi_username} -d ${POSTGRES_DB:-dihadi_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  dihadi-pgdata:

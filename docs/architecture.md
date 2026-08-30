@@ -4,6 +4,24 @@
 **Area:** backend / project structure
 **Status:** accepted
 
+> New to the codebase? Do [`getting-started.md`](getting-started.md) first, then
+> read this top-to-bottom once. The two things you must not get wrong are the
+> **layer responsibilities** (which file a piece of code belongs in) and the
+> **import rule** (features don't import each other's internals) — both are
+> spelled out below.
+
+## TL;DR — where does my code go?
+
+| You are writing… | Put it in… |
+| --- | --- |
+| a database table / relationship | `src/backend/<feature>/models.py` |
+| request/response validation | `src/backend/<feature>/schemas.py` |
+| a database query | `src/backend/<feature>/repository.py` |
+| business logic / a transaction | `src/backend/<feature>/service.py` |
+| an HTTP endpoint | `src/backend/<feature>/router.py` (thin — calls one service fn) |
+| a route guard / resource loader | `src/backend/<feature>/deps.py` |
+| something two features share | `src/backend/core/` (or `src/backend/db/` if it's data infra) |
+
 ## Decision
 
 Organise the backend **by feature module**, not by layer. Each feature is a
@@ -38,10 +56,10 @@ pre-loaded resource.
 | `views.py` / `viewsets.py` | `router.py` | one `APIRouter` per module, kept thin |
 | service layer / fat models | `service.py` | business rules and transaction boundaries live here |
 | `permissions.py`, custom middleware auth | `deps.py` + `core/security.py` | FastAPI dependencies, injected per-route |
-| `settings.py` | `core/config.py` | `pydantic-settings`, read from `.env` |
+| `settings.py` | `core/config.py` | `pydantic-settings`, read from `.env`; `database_url` is picked by `APP_ENV` — see [`getting-started.md`](getting-started.md#configuration) |
 | `AUTH_USER_MODEL`, `django.contrib.auth` | `accounts` + `authz` modules | rolled by hand — no batteries included |
 | `urls.py` include tree | `main.py` calling `app.include_router(...)` | each module exposes `router` |
-| migrations app | `migration/` (Alembic) | autogenerate + hand-review, see `docs/guides/setup.md` |
+| migrations app | `migration/` (Alembic) | autogenerate + hand-review, see [`getting-started.md`](getting-started.md#6-apply-database-migrations) |
 
 The biggest shift: Django gives you the manager/queryset, serializer, and auth
 layers for free. Here each is an explicit file you own. That is more typing up
@@ -51,7 +69,7 @@ front and far less magic to trace later.
 
 | Concern | Location |
 | --- | --- |
-| Settings | `backend/core/config.py` |
+| Settings (env-driven; `database_url` resolves by `APP_ENV`) | `backend/core/config.py` |
 | Request identity / auth primitives | `backend/core/security.py` |
 | Declarative `Base` + constraint naming convention | `backend/db/base.py` |
 | Column mixins (`UUIDPrimaryKeyMixin`, `TimeStampMixin`, `SoftDeleteMixin`) | `backend/db/mixins.py` |

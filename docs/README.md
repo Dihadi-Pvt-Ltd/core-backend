@@ -1,41 +1,29 @@
 # Documentation
 
-How docs are organised in this repo.
+## Start here (in this order)
+
+1. [`getting-started.md`](getting-started.md) — clone to running API, step by step.
+2. [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — how to make a change and get it merged.
+3. [`architecture.md`](architecture.md) — how the backend is organised and where new
+   code goes.
+
+## What lives where
 
 | Path | Tracked? | What it is |
 | --- | --- | --- |
-| `docs/*.md` | yes | Canonical, repo-specific docs (this index, architecture notes, ADRs). |
-| `docs/architecture.md` | yes | Backend package layout — feature-module structure, layer responsibilities, import rule. |
-| `docs/guides/` | no (git-ignored) | Local working drafts and scratch setup guides. Not authoritative. |
-| `docs/lessons/` | no (git-ignored) | Symlink into the shared **Obsidian vault** — postmortems and "what went wrong" notes pooled across all Dihadi repos. |
+| `docs/getting-started.md` | yes | One-time local setup + configuration + troubleshooting. |
+| `docs/architecture.md` | yes | Feature-module layout, layer responsibilities, the import rule, and a checklist for adding a module. |
+| `docs/*.md` (other) | yes | Canonical, repo-specific docs and ADRs. |
+| `docs/guides/` | no (git-ignored) | Local working drafts and scratch notes. Not authoritative — you will not have these after a fresh clone. |
+| `docs/lessons/` | no (git-ignored) | Symlink into the shared **Obsidian vault** — cross-repo postmortems and "what went wrong" notes. |
 
-## Guides
+If a `docs/guides/...` or `docs/lessons/...` link is dead for you, that is expected —
+those directories are intentionally not in version control.
 
-- `docs/guides/setup.md` — step-wise bring-up of the FastAPI + SQLAlchemy + Alembic
-  backend (migration dir named `migration/`, `src/backend/` package layout, Docker
-  Postgres via `docker-compose.dev.yml`, Makefile workflow).
+## Conventions for docs
 
-## Lessons
-
-`docs/lessons/` is (or will be) a symlink to the team Obsidian vault so lessons are
-written once and readable from every repo. Until the symlink is wired up, the files
-live directly in `docs/lessons/` and are still git-ignored.
-
-- `uv-project-bootstrap.md` — why `uv sync` failed with
-  `Expected a Python module at: src/dihadi_corev2/__init__.py`, and the
-  `[tool.uv.build-backend]` fix.
-- `cross-module-orm-forward-refs.md` — `F821 Undefined name 'User'` / mypy
-  `Name "User" is not defined` in `authz/models.py`, and the
-  `from __future__ import annotations` + `TYPE_CHECKING` fix for cross-module
-  relationships.
-- `lint-and-format-config.md` — why `ruff check` passed while the editor still
-  flagged everything (no `[tool.ruff]` config), and the ruff + mypy config that
-  makes CLI and editor agree.
-- `sqlalchemy-orm-guide.md` — in-depth reference: modelling, relationship types,
-  `select()` querying, loading strategies, cascades, async specifics.
-
-## Conventions
-
+- Keep tracked docs short, current, and task-oriented. Move long narrative into the
+  vault (`docs/lessons/`).
 - Date format: `D Month YYYY` (e.g. `30 August 2026`).
 - One lesson per file; lead with **Date**, **Area**, **Status**.
-- Keep committed docs short and current; move long-lived narrative into the vault.
+- Update the relevant doc in the same PR as the behaviour or setup change.

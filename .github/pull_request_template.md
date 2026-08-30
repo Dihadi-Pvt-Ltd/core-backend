@@ -1,11 +1,13 @@
 <!--
-Title: use Conventional Commits, e.g. "feat(accounts): add phone-OTP login"
-Keep PRs small and single-purpose.
+First PR? See CONTRIBUTING.md.
+Title: use Conventional Commits, e.g. "feat(accounts): add phone-OTP login".
+Keep PRs small and single-purpose. No AI attribution anywhere.
 -->
 
 ## What
 
-<!-- What does this change do, and why? Link the issue: Closes #123 -->
+<!-- What does this change do, and why? One or two sentences.
+     Link the issue: Closes #123 -->
 
 ## Type
 

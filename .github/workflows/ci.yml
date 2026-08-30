@@ -58,7 +58,11 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg://dihadi_username:dihadi_password@127.0.0.1:5432/dihadi_dev
+      DB_USER: dihadi_username
+      DB_PASSWORD: dihadi_password
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: dihadi_dev
     steps:
       - uses: actions/checkout@v4
 

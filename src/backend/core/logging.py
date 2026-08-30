@@ -119,17 +119,28 @@ def configure_logging(settings: Settings, *, stream: TextIO | None = None) -> No
         redact_sensitive_data,
     ]
 
-    # 2. Select renderer based on environment. ConsoleRenderer pretty-prints
-    #    exc_info itself; JSONRenderer needs the traceback expanded first.
-    #    TODO(phase6): key-value renderer to stderr for `app_env == "test"`,
-    #    and `log_format="auto"|"json"|"console"` resolution.
-    if app_env == "development":
+    # 2. Resolve the renderer. `auto` picks per environment: console in
+    #    development, quiet key-value to stderr in test, JSON everywhere else.
+    #    An explicit `json` / `console` always wins. ConsoleRenderer
+    #    pretty-prints exc_info itself; JSONRenderer needs it expanded first.
+    fmt: str = settings.log_format
+    if fmt == "auto":
+        fmt = {"development": "console", "test": "keyvalue"}.get(app_env, "json")
+
+    if fmt == "console":
         render_chain: list[Processor] = [structlog.dev.ConsoleRenderer(colors=True)]
+        out_stream: TextIO = stream or sys.stdout
+    elif fmt == "keyvalue":
+        render_chain = [
+            structlog.processors.KeyValueRenderer(key_order=["timestamp", "level", "event"])
+        ]
+        out_stream = stream or sys.stderr
     else:
         render_chain = [
             structlog.processors.dict_tracebacks,
             structlog.processors.JSONRenderer(ensure_ascii=False),
         ]
+        out_stream = stream or sys.stdout
 
     # 3. Configure structlog. Records are handed off to stdlib logging so that
     #    Uvicorn's own loggers share this formatting.
@@ -152,7 +163,7 @@ def configure_logging(settings: Settings, *, stream: TextIO | None = None) -> No
         ],
     )
 
-    handler = logging.StreamHandler(stream or sys.stdout)
+    handler = logging.StreamHandler(out_stream)
     handler.setFormatter(formatter)
 
     root_logger = logging.getLogger()

@@ -1,3 +1,5 @@
+import pytest
+
 from backend.core.config import Settings
 
 BASE = {
@@ -48,3 +50,28 @@ def test_unset_override_falls_back_to_assembled_url() -> None:
     settings = Settings(app_env="production", **BASE)
 
     assert settings.database_url == "postgresql+psycopg://u:p@h:5432/dev"
+
+
+def test_logging_field_defaults() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.log_format == "auto"
+    assert settings.log_request_body is False
+    assert settings.service_name == "dihadi-backend"
+
+
+@pytest.mark.parametrize(
+    ("app_env", "expected"),
+    [
+        ("development", "DEBUG"),
+        ("test", "WARNING"),
+        ("staging", "INFO"),
+        ("production", "INFO"),
+    ],
+)
+def test_log_level_defaults_per_environment(app_env: str, expected: str) -> None:
+    assert Settings(_env_file=None, app_env=app_env).log_level == expected
+
+
+def test_explicit_log_level_overrides_per_environment_default() -> None:
+    assert Settings(_env_file=None, app_env="development", log_level="ERROR").log_level == "ERROR"

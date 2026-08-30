@@ -1,9 +1,19 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AppEnv = Literal["development", "staging", "production", "test"]
+LogFormat = Literal["auto", "json", "console"]
+
+# Default level per environment when LOG_LEVEL is not set explicitly.
+_ENV_LOG_LEVEL: dict[AppEnv, str] = {
+    "development": "DEBUG",
+    "test": "WARNING",
+    "staging": "INFO",
+    "production": "INFO",
+}
 
 
 class Settings(BaseSettings):
@@ -11,7 +21,15 @@ class Settings(BaseSettings):
 
     app_env: AppEnv = "development"
     log_level: str = "INFO"
+    log_format: LogFormat = "auto"
+    log_request_body: bool = False
     service_name: str = "dihadi-backend"
+
+    @model_validator(mode="after")
+    def _default_log_level_by_env(self) -> Settings:
+        if "log_level" not in self.model_fields_set:
+            self.log_level = _ENV_LOG_LEVEL[self.app_env]
+        return self
 
     # Base database connection, supplied as discrete parts. Used to assemble the
     # SQLAlchemy URL whenever no per-environment override is set.

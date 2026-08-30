@@ -46,6 +46,40 @@ def test_development_uses_console_renderer_not_json() -> None:
         json.loads(line)
 
 
+def _render_kind(line: str) -> str:
+    try:
+        json.loads(line)
+        return "json"
+    except json.JSONDecodeError:
+        return "keyvalue" if "event='" in line else "console"
+
+
+@pytest.mark.parametrize(
+    ("app_env", "log_format", "log_level", "kind", "level"),
+    [
+        ("development", "auto", None, "console", logging.DEBUG),
+        ("production", "auto", None, "json", logging.INFO),
+        ("test", "auto", None, "keyvalue", logging.WARNING),
+        ("production", "console", None, "console", logging.INFO),
+        ("development", "json", None, "json", logging.DEBUG),
+        ("production", "auto", "DEBUG", "json", logging.DEBUG),
+    ],
+)
+def test_renderer_and_level_matrix(
+    app_env: str, log_format: str, log_level: str | None, kind: str, level: int
+) -> None:
+    kwargs: dict[str, object] = {"_env_file": None, "app_env": app_env, "log_format": log_format}
+    if log_level is not None:
+        kwargs["log_level"] = log_level
+    buf = io.StringIO()
+    configure_logging(Settings(**kwargs), stream=buf)
+
+    get_logger("tests").warning("thing")
+
+    assert _render_kind(buf.getvalue().strip()) == kind
+    assert logging.getLogger().level == level
+
+
 def test_configure_is_idempotent() -> None:
     buf = _configure("production")
     configure_logging(Settings(app_env="production", log_level="INFO"), stream=buf)

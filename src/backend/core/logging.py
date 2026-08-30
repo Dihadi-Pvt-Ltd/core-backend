@@ -28,9 +28,10 @@ _REDACTED = "***REDACTED***"
 _SKIP_SCRUB_KEYS = {"exc_info", "stack", "stack_info"}
 
 # E.164-ish run: optional +, then a digit-led group with space/hyphen
-# separators. The digit-count check in `_mask_phones` rejects ISO timestamps
-# ("2026-08-30" -> 8 digits) and short numbers.
-_PHONE_RE = re.compile(r"\+?\d[\d\s\-]{8,13}\d")
+# separators. The alphanumeric boundaries stop it matching digit runs embedded
+# in a longer token (hex request ids, UUIDs, ISO timestamps); the digit-count
+# check in `_mask_phones` rejects anything outside 10-15 digits.
+_PHONE_RE = re.compile(r"(?<![A-Za-z0-9])\+?\d[\d\s\-]{8,13}\d(?![A-Za-z0-9])")
 
 
 def _mask_phones(text: str) -> str:

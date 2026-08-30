@@ -1,4 +1,5 @@
 import logging
+import re
 import sys
 from typing import TextIO
 
@@ -7,7 +8,7 @@ from structlog.types import EventDict, Processor
 
 from backend.core.config import Settings
 
-# DenyList for sensitive keys to redact automatically.
+# DenyList for sensitive keys to redact automatically (case-insensitive).
 REDACT_KEYS = {
     "password",
     "token",
@@ -23,6 +24,36 @@ REDACT_KEYS = {
 
 _REDACTED = "***REDACTED***"
 
+# Keys whose values are internal machinery, not user data — leave them alone.
+_SKIP_SCRUB_KEYS = {"exc_info", "stack", "stack_info"}
+
+# E.164-ish run: optional +, then a digit-led group with space/hyphen
+# separators. The digit-count check in `_mask_phones` rejects ISO timestamps
+# ("2026-08-30" -> 8 digits) and short numbers.
+_PHONE_RE = re.compile(r"\+?\d[\d\s\-]{8,13}\d")
+
+
+def _mask_phones(text: str) -> str:
+    def _sub(match: re.Match[str]) -> str:
+        digits = re.sub(r"\D", "", match.group())
+        if not 10 <= len(digits) <= 15:
+            return match.group()
+        return "•••••" + digits[-4:]
+
+    return _PHONE_RE.sub(_sub, text)
+
+
+def _scrub(value: object) -> object:
+    """Recursively mask phone-like substrings and denylisted nested keys."""
+    if isinstance(value, dict):
+        return {k: (_REDACTED if k.lower() in REDACT_KEYS else _scrub(v)) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return type(value)(_scrub(v) for v in value)
+    if isinstance(value, str):
+        return _mask_phones(value)
+    return value
+
+
 # Set once `configure_logging` has run in this process. Guards against stacking
 # handlers on repeated calls (`uvicorn --reload`, the test suite, `create_app()`
 # invoked per test). `_reset_for_tests` clears it so a fixture can reconfigure.
@@ -30,11 +61,23 @@ _CONFIGURED = False
 
 
 def redact_sensitive_data(_: object, __: str, event_dict: EventDict) -> EventDict:
-    """Processor to redact sensitive keys from log event dicts."""
+    """Mask denylisted keys and phone-like substrings, recursing into nested
+    dicts and lists. Runs last in the chain so it sees every added field."""
     for key in list(event_dict):
         if key.lower() in REDACT_KEYS:
             event_dict[key] = _REDACTED
+        elif key not in _SKIP_SCRUB_KEYS:
+            event_dict[key] = _scrub(event_dict[key])
     return event_dict
+
+
+def bind_phone(logger: structlog.stdlib.BoundLogger, phone: str) -> structlog.stdlib.BoundLogger:
+    """Blessed way to reference a phone in logs: bind only the last-4 suffix.
+
+    No code path should ever bind or log a full phone number directly.
+    """
+    digits = re.sub(r"\D", "", phone)
+    return logger.bind(phone_suffix=digits[-4:])
 
 
 def _add_app_env(app_env: str) -> Processor:
@@ -84,7 +127,7 @@ def configure_logging(settings: Settings, *, stream: TextIO | None = None) -> No
     else:
         render_chain = [
             structlog.processors.dict_tracebacks,
-            structlog.processors.JSONRenderer(),
+            structlog.processors.JSONRenderer(ensure_ascii=False),
         ]
 
     # 3. Configure structlog. Records are handed off to stdlib logging so that

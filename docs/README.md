@@ -13,6 +13,7 @@
 | --- | --- | --- |
 | `docs/getting-started.md` | yes | One-time local setup + configuration + troubleshooting. |
 | `docs/architecture.md` | yes | Feature-module layout, layer responsibilities, the import rule, and a checklist for adding a module. |
+| `docs/plans/` | yes | Sequenced, phase-by-phase implementation plans for larger pieces of work (written before the code). Start at [`plans/README.md`](plans/README.md). |
 | `docs/*.md` (other) | yes | Canonical, repo-specific docs and ADRs. |
 | `docs/guides/` | no (git-ignored) | Local working drafts and scratch notes. Not authoritative — you will not have these after a fresh clone. |
 | `docs/lessons/` | no (git-ignored) | Symlink into the shared **Obsidian vault** — cross-repo postmortems and "what went wrong" notes. |

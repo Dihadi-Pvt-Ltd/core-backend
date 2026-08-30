@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: AppEnv = "development"
+    log_level: str = "INFO"
+    service_name: str = "dihadi-backend"
 
     # Base database connection, supplied as discrete parts. Used to assemble the
     # SQLAlchemy URL whenever no per-environment override is set.

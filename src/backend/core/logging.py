@@ -115,11 +115,23 @@ def configure_logging(settings: Settings, *, stream: TextIO | None = None) -> No
     root_logger.handlers = [handler]
     root_logger.setLevel(log_level.upper())
 
-    # Silence Uvicorn's default access logger; RequestContextMiddleware emits
-    # the structured access line instead.
+    # Uvicorn installs its own dictConfig before importing the app: per-logger
+    # handlers with propagate=False. Undo that so its lines flow through our
+    # single root handler and come out in the same shape.
+    for name in ("uvicorn", "uvicorn.error"):
+        lg = logging.getLogger(name)
+        lg.handlers = []
+        lg.propagate = True
+
+    # RequestContextMiddleware owns the access line; drop Uvicorn's entirely.
     access_logger = logging.getLogger("uvicorn.access")
     access_logger.handlers = []
     access_logger.propagate = False
+
+    # Keep chatty third parties out of INFO unless we're deliberately at DEBUG.
+    noisy_level = "DEBUG" if log_level.upper() == "DEBUG" else "WARNING"
+    for name in ("sqlalchemy.engine", "alembic"):
+        logging.getLogger(name).setLevel(noisy_level)
 
     _CONFIGURED = True
 

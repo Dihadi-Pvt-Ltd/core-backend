@@ -33,11 +33,11 @@ env:  ## Create .env from .env.example if missing
 # ---- run -----------------------------------------------------------------------
 .PHONY: dev
 dev: env  ## Run the API with autoreload
-	$(RUN) uvicorn $(APP) --reload --host $(HOST) --port $(PORT)
+	$(RUN) uvicorn $(APP) --reload --host $(HOST) --port $(PORT) --no-access-log
 
 .PHONY: run
 run: env  ## Run the API without autoreload (prod-like)
-	$(RUN) uvicorn $(APP) --host $(HOST) --port $(PORT)
+	$(RUN) uvicorn $(APP) --host $(HOST) --port $(PORT) --no-access-log
 
 .PHONY: shell
 shell:  ## Open a Python REPL with the app importable

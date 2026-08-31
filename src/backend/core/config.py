@@ -1,7 +1,9 @@
+from email.policy import default
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from mypy.cache import Value
+from pydantic import model_validator, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AppEnv = Literal["development", "staging", "production", "test"]
@@ -15,6 +17,8 @@ _ENV_LOG_LEVEL: dict[AppEnv, str] = {
     "production": "INFO",
 }
 
+INSECURE_JWT_SECRETS = {"dev-secret-change-me-in-deployment", "secret", "change-me"}
+INSECURE_AUTH_PEPPERS = {"dev-pepper-change-me-in-deployment", "pepper", "change-me"}
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -75,6 +79,33 @@ class Settings(BaseSettings):
     def test_database_url(self) -> str:
         return self._assembled_url(self.test_db_name)
 
+    jwt_secret: SecretStr = SecretStr("dev-secret-change-me-in-deployment")
+    jwt_algorithm: str = "HS256"
+    auth_pepper: SecretStr = SecretStr("dev-pepper-change-me-in-deployment")
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> Settings:
+        if self.app_env in ("staging", "production"):
+            jwt_secret_val = self.jwt_secret.get_secret_value()
+            if jwt_secret_val in INSECURE_JWT_SECRETS:
+                raise ValueError(
+                    f"jwt_secret must be set to a secure custom value when app_env is '{self.app_env}'"
+                )
+            auth_pepper_value = self.auth_pepper.get_secret_value()
+            if auth_pepper_value in INSECURE_AUTH_PEPPERS:
+                raise ValueError(
+                    f"auth_pepper must be explicitly set to a secure custom value when app_env is '{self.app_env}'"
+                )
+        return self
+
+    otp_code_length: int = 6
+    otp_ttl_seconds: int = 300
+    otp_max_attempts: int = 5
+    otp_resend_cooldown_seconds: int = 60
+    otp_max_per_phone_per_hour: int = 5
+    otp_max_per_ip_hour: int = 20
+    access_token_ttl_seconds: int = 900
+    refresh_token_ttl_seconds: int = 604800 # 7-days
 
 @lru_cache
 def get_settings() -> Settings:

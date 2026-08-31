@@ -1,5 +1,9 @@
-import pytest
 
+# TODO: add test for validating jwt_secret and auth_pepper defaults to be not allowed 
+#       in staging / production environment.
+
+import pytest
+from pydantic import ValidationError, SecretStr
 from backend.core.config import Settings
 
 BASE = {

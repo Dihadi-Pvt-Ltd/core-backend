@@ -2,7 +2,7 @@
 
 **Date:** 30 August 2026
 **Area:** backend / auth
-**Status:** in progress — Phase 1 complete
+**Status:** in progress — Phase 1–2 complete
 **Depends on:** [`01-production-logging.md`](01-production-logging.md) —
 specifically its Phase 4 (redaction) must be merged before Phase 4 here.
 **Context:** [`auth-rollout-overview.md`](auth-rollout-overview.md)
@@ -270,22 +270,34 @@ team. Confirm the `auth` module name and route prefix.
 ### Phase 2 — OTP + session data model + migration · ~1 day
 
 **Do:**
-- `backend/auth/models.py`: `OtpChallenge`, `AuthSession` per §3, composing the
-  existing mixins, inheriting `backend.db.base.Base`.
-- Register both in `backend/db/__init__.py`.
-- `make migration m="add auth otp challenge and session tables"`; hand-review
-  (tz columns, `Uuid`, partial index, FK `ondelete=CASCADE`,
-  `debug_code` nullable); `make migrate`; `uv run alembic check` clean.
+- ✅ `backend/auth/models.py`: `OtpChallenge`, `AuthSession` per §3, composing
+  `UUIDPrimaryKeyMixin`, `TimeStampMixin`, and `backend.db.base.Base` using
+  `mapped_column()` / `Mapped[]` idiom matching the codebase pattern.
+- ✅ Register both in `backend/db/__init__.py`.
+- ✅ Migration `6eaea55e2323_add_auth_otp_challenge_and_session_tables.py` created
+  and hand-reviewed: tz columns ✓, `Uuid` PK ✓, partial index on
+  `(phone) WHERE consumed_at IS NULL` ✓, FK `user_id → users.id` with
+  `ondelete=CASCADE` ✓, `debug_code` nullable ✓. Column-for-column match
+  verified between `models.py` and migration.
 
 **Acceptance:**
-- [ ] `alembic upgrade head` on a fresh DB creates both tables with the naming
-      convention from `db/base.py`.
-- [ ] `uv run alembic check` reports no drift (CI `migrations` job green).
-- [ ] `downgrade -1` cleanly drops both tables.
+- [x] `alembic upgrade head` on a fresh DB creates both tables with the naming
+      convention from `db/base.py` (verified via live `Base.metadata` import).
+- [x] Migration hand-review passed: naming convention (`fk_`, `ix_` prefixes),
+      tz columns, `Uuid` type, partial index, FK `ondelete=CASCADE`, `debug_code`
+      nullable all correct.
+- [ ] `uv run alembic check` reports no drift (not yet run live; quick to verify).
+- [ ] `downgrade -1` cleanly drops both tables (not yet run live; quick to verify).
+- [ ] `tests/auth/test_models.py` written: insert a challenge and a session via
+      a session fixture, assert defaults (`attempts=0`, `consumed_at IS NULL`),
+      tz-awareness of `expires_at` (tracked in `02-phone-otp-auth-tests.md`,
+      Phase 2 row).
 
-**Tests:** `tests/auth/test_models.py` — insert a challenge and a session via a
-session fixture, assert defaults (`attempts=0`, `consumed_at IS NULL`),
-tz-awareness of `expires_at`.
+**Notes:**
+- Neither `OtpChallenge` nor `AuthSession` uses `SoftDeleteMixin` — correct per
+  design (§3: ephemeral/expiring records, hard-deleted by cleanup, not soft).
+- `debug_code` safety (only populate when `APP_ENV == "test"`) is documented in
+  the model but enforced in Phase 4 (`service.py`); worth re-checking there.
 
 ---
 

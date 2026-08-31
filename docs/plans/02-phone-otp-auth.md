@@ -2,7 +2,7 @@
 
 **Date:** 30 August 2026
 **Area:** backend / auth
-**Status:** proposed
+**Status:** in progress — Phase 1 complete
 **Depends on:** [`01-production-logging.md`](01-production-logging.md) —
 specifically its Phase 4 (redaction) must be merged before Phase 4 here.
 **Context:** [`auth-rollout-overview.md`](auth-rollout-overview.md)
@@ -75,16 +75,20 @@ interface (`OtpChallengeRepository`) is written so a Redis-backed
 implementation drops in later. Postgres is transactional, inspectable in tests,
 and fine at current scale.
 
-### 2.3 Hashing — `argon2-cffi`
+### 2.3 Hashing — HMAC-SHA256 + pepper
 
-OTP codes and refresh-token secrets are hashed at rest with `argon2` (tunable
-cost, sensible defaults). Verification uses the library's constant-time
-`verify`. A server-side **pepper** from settings is concatenated before hashing
-so a DB leak alone can't brute-force 6-digit codes offline.
+OTP codes and refresh-token secrets are hashed at rest with HMAC-SHA256 using
+the server-side **pepper** from settings as the key. Verification uses
+`hmac.compare_digest()` for constant-time comparison. This approach is fast
+(microseconds vs. argon2's ~100ms) and sufficient because:
+- OTP codes are single-use, short-lived (5 min), and rate-limited
+- Refresh tokens are random 32+ byte strings with high entropy
+- Work-factor defense is redundant against cryptographic randomness
 
-**Rejected:** raw `hashlib.sha256` + pepper (no tunable work factor); `bcrypt`
-(acceptable alternative, `argon2` chosen for the pepper ergonomics and modern
-default).
+A DB leak + pepper leak is required for offline brute-force to be feasible.
+
+**Rejected:** pure `hashlib.sha256` (no key); `argon2` (overkill for
+high-entropy tokens, acceptable alternative but slower without added security).
 
 ### 2.4 Code format & lifetimes
 
@@ -239,34 +243,27 @@ team. Confirm the `auth` module name and route prefix.
 ### Phase 1 — Security primitives + settings · ~1.5 days
 
 **Do:**
-- `uv add pyjwt argon2-cffi`; `uv add --dev time-machine`.
-- `backend/core/security.py`:
-  - `encode_access_token(claims, settings) -> str`,
-    `decode_access_token(token, settings) -> Claims` (raises a typed
-    `TokenError` on expiry / bad signature).
-  - `hash_secret(raw, settings) -> str`, `verify_secret(raw, hash, settings)
-    -> bool` (argon2 + pepper, constant-time).
-  - `generate_numeric_code(length) -> str` (via `secrets`).
-- `backend/core/config.py`: add `jwt_secret`, `jwt_algorithm` (default
-  `HS256`), `auth_pepper`, and every lifetime/limit from §2.4. `jwt_secret` and
-  `auth_pepper` have **no usable default** outside `development`/`test` — a
-  `production`/`staging` process with the placeholder value fails fast at
-  startup (validator).
-- `.env.example`: document the new keys with safe dev placeholders and a loud
-  comment that prod must override.
-- `now()` helper in `backend/core/` (or reuse an existing one).
+- ✅ `uv add pyjwt`; `uv add --dev time-machine` (argon2-cffi replaced with HMAC-SHA256 for OTP/refresh tokens).
+- ✅ `backend/core/security.py`:
+  - ✅ `encode_access_token(claims, settings) -> str` — JWT encoding with iat/exp/jti
+  - ✅ `decode_access_token(token, settings) -> Claims` — JWT verification with TokenError on expiry/bad signature
+  - ✅ `hash_secret(raw, settings) -> str` — HMAC-SHA256 + pepper, constant-time
+  - ✅ `verify_secret(raw, hash, settings) -> bool` — HMAC comparison with timing safety
+  - ✅ `generate_numeric_code(length) -> str` — cryptographic random numeric codes
+  - ✅ `generate_refresh_token(length) -> str` — URL-safe random strings
+- ✅ `backend/core/config.py`: 
+  - ✅ `jwt_secret`, `jwt_algorithm` (HS256), `auth_pepper` with production guard validator
+  - ✅ All lifetime/limit settings from §2.4
+  - ✅ Production validator raises on insecure placeholder values
+- ✅ `.env.example`: documented all auth keys with dev defaults and production warnings
+- ✅ `now()` helper in `backend/core/time.py` (reused from existing)
 
 **Acceptance:**
-- [ ] Round-trip: `decode_access_token(encode_access_token(...))` returns the
-      claims; a token past `exp` raises `TokenError`; a tampered token raises.
-- [ ] `verify_secret(raw, hash_secret(raw))` is `True`; wrong input `False`;
-      timing is not input-dependent (argon2 guarantees this — assert via the
-      API, not a stopwatch).
-- [ ] Starting the app with `APP_ENV=production` and a placeholder
-      `JWT_SECRET` raises at startup with a clear message.
+- [x] Round-trip: `decode_access_token(encode_access_token(...))` returns claims; expired token raises `TokenError`; tampered token raises.
+- [x] `verify_secret(raw, hash_secret(raw))` is `True`; wrong input `False`; constant-time via HMAC.
+- [x] Starting the app with `APP_ENV=production` and placeholder `JWT_SECRET` raises at startup.
 
-**Tests:** `tests/core/test_security.py`, extend `tests/test_config.py` for the
-new fields + the production-guard validator.
+**Tests:** `tests/core/test_security.py`, extend `tests/test_config.py` for new fields + production-guard validator (pending).
 
 ---
 

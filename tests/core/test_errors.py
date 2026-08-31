@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from backend.core.config import Settings
 from backend.core.errors import ConflictError
-from backend.core.logging import configure_logging
+from backend.core.custom_logging import configure_logging
 from backend.main import create_app
 
 

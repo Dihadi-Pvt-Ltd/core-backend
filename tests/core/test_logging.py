@@ -1,14 +1,15 @@
 import io
 import json
 import logging
+from typing import Literal
 
 import pytest
 
 from backend.core.config import Settings
-from backend.core.logging import configure_logging, get_logger
+from backend.core.custom_logging import configure_logging, get_logger
 
 
-def _configure(app_env: str) -> io.StringIO:
+def _configure(app_env: Literal["development", "staging", "production", "test"]) -> io.StringIO:
     buf = io.StringIO()
     configure_logging(Settings(app_env=app_env, log_level="INFO"), stream=buf)
     return buf
@@ -64,7 +65,7 @@ def test_renderer_and_level_matrix(
     if log_level is not None:
         kwargs["log_level"] = log_level
     buf = io.StringIO()
-    configure_logging(Settings(**kwargs), stream=buf)
+    configure_logging(Settings(**kwargs), stream=buf)  # type: ignore[arg-type]
 
     get_logger("tests").warning("thing")
 

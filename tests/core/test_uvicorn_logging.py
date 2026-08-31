@@ -1,7 +1,7 @@
 import logging
 
 from backend.core.config import Settings
-from backend.core.logging import _reset_for_tests, configure_logging
+from backend.core.custom_logging import _reset_for_tests, configure_logging
 
 
 def test_uvicorn_access_logger_is_disabled() -> None:

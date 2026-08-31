@@ -5,7 +5,7 @@ import json
 import httpx
 
 from backend.core.config import Settings
-from backend.core.logging import configure_logging, get_logger
+from backend.core.custom_logging import configure_logging, get_logger
 from backend.main import create_app
 
 

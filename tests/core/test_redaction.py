@@ -5,7 +5,7 @@ import random
 import pytest
 
 from backend.core.config import Settings
-from backend.core.logging import bind_phone, configure_logging, get_logger
+from backend.core.custom_logging import bind_phone, configure_logging, get_logger
 
 
 def _render(**kwargs: object) -> str:

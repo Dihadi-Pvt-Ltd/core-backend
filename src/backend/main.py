@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from backend.core.config import Settings, get_settings
 from backend.core.errors import install_error_handlers
-from backend.core.logging import configure_logging, get_logger
+from backend.core.custom_logging import configure_logging, get_logger
 from backend.core.middleware import RequestContextMiddleware
 
 try:

@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from backend.core.logging import get_logger
+from backend.core.custom_logging import get_logger
 
 logger = get_logger("backend.errors")
 

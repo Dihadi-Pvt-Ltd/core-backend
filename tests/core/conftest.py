@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterator
 import pytest
 
 from backend.core.config import Settings
-from backend.core.logging import _reset_for_tests, configure_logging
+from backend.core.custom_logging import _reset_for_tests, configure_logging
 
 
 @pytest.fixture(autouse=True)
@@ -23,11 +23,12 @@ def render_logs() -> Callable[..., io.StringIO]:
     """
 
     def _factory(**overrides: object) -> io.StringIO:
-        overrides.setdefault("_env_file", None)
-        overrides.setdefault("app_env", "production")
-        overrides.setdefault("log_level", "INFO")
+        kwargs: dict[str, object] = dict(overrides)
+        kwargs.setdefault("_env_file", None)
+        kwargs.setdefault("app_env", "production")
+        kwargs.setdefault("log_level", "INFO")
         buf = io.StringIO()
-        configure_logging(Settings(**overrides), stream=buf)
+        configure_logging(Settings(**kwargs), stream=buf)  # type: ignore[arg-type]
         return buf
 
     return _factory

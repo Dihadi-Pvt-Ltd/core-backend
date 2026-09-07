@@ -102,6 +102,7 @@ class Settings(BaseSettings):
     otp_resend_cooldown_seconds: int = 60
     otp_max_per_phone_per_hour: int = 5
     otp_max_per_ip_hour: int = 20
+    otp_sender: str = "stub"
     access_token_ttl_seconds: int = 900
     refresh_token_ttl_seconds: int = 604800 # 7-days
 

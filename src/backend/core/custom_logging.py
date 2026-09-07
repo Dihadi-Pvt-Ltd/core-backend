@@ -6,7 +6,7 @@ from typing import TextIO
 import structlog
 from structlog.types import EventDict, Processor
 
-from backend.core.config import Settings
+from backend.core.config import Settings, get_settings
 
 # DenyList for sensitive keys to redact automatically (case-insensitive).
 REDACT_KEYS = {
@@ -64,6 +64,8 @@ _CONFIGURED = False
 def redact_sensitive_data(_: object, __: str, event_dict: EventDict) -> EventDict:
     """Mask denylisted keys and phone-like substrings, recursing into nested
     dicts and lists. Runs last in the chain so it sees every added field."""
+    if get_settings().app_env=="development":
+        return event_dict
     for key in list(event_dict):
         if key.lower() in REDACT_KEYS:
             event_dict[key] = _REDACTED
